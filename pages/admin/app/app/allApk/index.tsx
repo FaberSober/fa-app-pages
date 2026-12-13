@@ -1,6 +1,7 @@
-import { DownloadOutlined, SearchOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Popover, QRCode, Space } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, FaHref, FaUtils, ShiroPermissionContainer, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, CompactSystemList, type FaberTable, FaUtils, ShiroPermissionContainer, TableActionButton, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { SearchGrid } from '@features/fa-admin-pages/components';
 import { apkApi as api, fileSaveApi } from '@/services';
 import type { App } from '@/types';
 import ApkModal from './modal/ApkModal';
@@ -11,6 +12,9 @@ import AppReleaseList from '../apk/cube/AppReleaseList';
 
 const serviceName = '全部APP版本';
 const biz = 'app_apk';
+const numericColumns = new Set<string>(['id', 'versionCode', 'size', 'downloadNum']);
+const timeColumns = new Set(['crtTime', 'updTime']);
+const monospaceColumns = new Set([...numericColumns, ...timeColumns, ...['applicationId', 'versionName']]);
 
 /**
  * APP-APK表表格查询
@@ -19,7 +23,7 @@ export default function AllApkList() {
   const [form] = Form.useForm();
 
   const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, fetchPageList, loading, list, paginationProps } =
-    useTableQueryParams<App.Apk>(api.page, {}, serviceName)
+    useTableQueryParams<App.Apk>(api.page, {}, serviceName);
 
   const [handleDelete] = useDelete<number>(api.remove, fetchPageList, serviceName)
   const [exporting, fetchExportExcel] = useExport(api.exportExcel, queryParams)
@@ -27,18 +31,19 @@ export default function AllApkList() {
   /** 生成表格字段List */
   function genColumns() {
     const { sorter } = queryParams;
-    return [
+    const columns = [
       BaseTableUtils.genIdColumn('ID', 'id', 70, sorter),
       {
-        ...BaseTableUtils.genSimpleSorterColumn('图标', 'iconId', 100, sorter),
+        ...BaseTableUtils.genSimpleSorterColumn('图标', 'iconId', 64, sorter),
         sorter: false,
-        render: (_, r) => <img style={{width: 30, height: 30}} src={fileSaveApi.genLocalGetFile(r.iconId)} />
+        render: (_, r) => <img alt="" style={{ width: 24, height: 24, objectFit: 'contain' }} src={fileSaveApi.genLocalGetFile(r.iconId)} />
       },
       {
         ...BaseTableUtils.genSimpleSorterColumn('应用名称', 'name', 150, sorter),
         render: (_, r) => (
           <Popover
             title="下载"
+            trigger="click"
             content={(
               <div className="fa-flex-column-center">
                 <QRCode
@@ -51,11 +56,13 @@ export default function AllApkList() {
               </div>
             )}
           >
-            <a>{r.name}</a>
+            <TableActionButton style={{ display: 'inline-block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {r.name}
+            </TableActionButton>
           </Popover>
         )
       },
-      BaseTableUtils.genSimpleSorterColumn('应用包名', 'applicationId', undefined, sorter),
+      BaseTableUtils.genEllipsisSorterColumn('应用包名', 'applicationId', 220, sorter),
       BaseTableUtils.genSimpleSorterColumn('当前版本号', 'versionCode', 120, sorter),
       BaseTableUtils.genSimpleSorterColumn('当前版本名称', 'versionName', 120, sorter),
       {
@@ -70,51 +77,75 @@ export default function AllApkList() {
         title: '操作',
         dataIndex: 'menu',
         render: (_, r) => (
-          <Space>
-            <BaseDrawer title="APK历史版本列表" triggerDom={<FaHref icon={<UnorderedListOutlined />} text="版本" />} size={1200}>
+          <Space size={2}>
+            <BaseDrawer title="APK历史版本列表" triggerDom={<TableActionButton>版本</TableActionButton>} size={1200}>
               <ApkVersionList appId={r.id} />
             </BaseDrawer>
             <ShiroPermissionContainer permission="/admin/app/app/apk">
-              <BaseDrawer title={`${r.name} 版本发布`} triggerDom={<FaHref icon={<UnorderedListOutlined />} text="版本发布" />} size={1400}>
+              <BaseDrawer title={`${r.name} 版本发布`} triggerDom={<TableActionButton>版本发布</TableActionButton>} size={1400}>
                 <AppReleaseList app={r} />
               </BaseDrawer>
             </ShiroPermissionContainer>
             <ApkModal editBtn title={`编辑${serviceName}信息`} record={r} fetchFinish={fetchPageList} />
-            <AuthDelBtn handleDelete={() => handleDelete(r.id)} />
+            <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
-        width: 270,
+        width: 208,
+        minWidth: 208,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
       },
     ] as FaberTable.ColumnsProp<App.Apk>[];
+    return columns.map((column) => {
+      const key = column.dataIndex;
+      if (typeof key !== 'string' || !monospaceColumns.has(key)) return column;
+      return {
+        ...column,
+        className: 'fa-system-list-number',
+        width: timeColumns.has(key) ? 184 : column.width,
+        align: numericColumns.has(key) ? 'right' : column.align,
+      };
+    });
   }
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content">
-      <div style={{ display: 'flex', alignItems: 'center', position: 'relative', padding: 8 }}>
-        <div className="fa-h3">{serviceName}</div>
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Form form={form} layout="inline" onFinish={setFormValues}>
-            <Form.Item name="name" label="搜索">
-              <Input placeholder="请输入应用名称" />
-            </Form.Item>
-          </Form>
-
-          <Space>
-            <Button onClick={() => form.submit()} loading={loading} icon={<SearchOutlined />}>查询</Button>
-            <Button onClick={() => clearForm(form)}>重置</Button>
-            <ApkUploadModal addBtn title="上传APK" fetchFinish={fetchPageList} />
-            <WgtAutoMatchUploadModal fetchFinish={fetchPageList} />
-            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>导出</Button>
-          </Space>
-        </div>
-      </div>
-
+    <CompactSystemList
+      title={serviceName}
+      query={
+        <SearchGrid
+          form={form}
+          layout="inline"
+          labelCol={{}}
+          colon={false}
+          className="fa-system-list-query"
+          onFinish={setFormValues}
+          btns={
+            <>
+              <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
+              <Button onClick={() => clearForm(form)}>重置</Button>
+            </>
+          }
+        >
+          <Form.Item name="name" label="应用名称">
+            <Input placeholder="请输入应用名称" allowClear />
+          </Form.Item>
+        </SearchGrid>
+      }
+    >
       <BaseBizTable
         rowKey="id"
         biz={biz}
+        className="fa-system-list-table"
+        scrollbarPosition="bottom"
+        columnConfigInToolbar
+        topBtns={
+          <>
+            <ApkUploadModal addBtn title="上传APK" fetchFinish={fetchPageList} />
+            <WgtAutoMatchUploadModal fetchFinish={fetchPageList} />
+            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>导出</Button>
+          </>
+        }
         columns={genColumns()}
         pagination={paginationProps}
         loading={loading}
@@ -125,6 +156,6 @@ export default function AllApkList() {
         onSceneChange={(v) => setSceneId(v)}
         onConditionChange={(cL) => setConditionList(cL)}
       />
-    </div>
+    </CompactSystemList>
   );
 }

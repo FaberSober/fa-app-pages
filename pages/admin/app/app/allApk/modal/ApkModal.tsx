@@ -1,10 +1,10 @@
 import { apkApi as api } from '@/services';
 import type { App } from '@/types';
-import { EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { type CommonModalProps, DragModal, FaHref, FaUtils, UploadFileLocal, UploadImgLocal, useApiLoading } from '@fa/ui';
+import { PlusOutlined } from '@ant-design/icons';
+import { type CommonModalProps, DragModal, FaUtils, TableActionButton, UploadFileLocal, UploadImgLocal, useApiLoading } from '@fa/ui';
 import { Button, Form, Input } from 'antd';
 import { get } from 'lodash';
-import { useState } from 'react';
+import { cloneElement, isValidElement, type MouseEventHandler, useState } from 'react';
 
 
 /**
@@ -68,11 +68,16 @@ export default function ApkModal({ children, title, record, fetchFinish, addBtn,
   const loading = useApiLoading([ api.getUrl('save'), api.getUrl('update')]);
   return (
     <span>
-      <span onClick={showModal}>
-        {children}
-        {addBtn && <Button icon={<PlusOutlined />} type="primary">新增</Button>}
-        {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
-      </span>
+      {isValidElement<{ onClick?: MouseEventHandler }>(children)
+        ? cloneElement(children, {
+            onClick: (event) => {
+              children.props.onClick?.(event);
+              if (!event.defaultPrevented) showModal();
+            },
+          })
+        : children && <Button onClick={showModal}>{children}</Button>}
+      {addBtn && <Button icon={<PlusOutlined />} type="primary" onClick={showModal}>新增</Button>}
+      {editBtn && <TableActionButton onClick={showModal}>编辑</TableActionButton>}
       <DragModal
         title={title}
         open={open}

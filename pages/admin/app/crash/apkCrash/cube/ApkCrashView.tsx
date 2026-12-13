@@ -1,4 +1,3 @@
-import React from 'react';
 import type { App } from "@features/fa-app-pages/types";
 import { Descriptions } from "antd";
 
@@ -13,7 +12,7 @@ export interface ApkCrashViewProps {
  */
 export default function ApkCrashView({apkCrash}: ApkCrashViewProps) {
   return (
-    <Descriptions bordered column={1} labelStyle={{ width: 120 }}>
+    <Descriptions bordered column={1} size="small" styles={{ label: { width: 120 }, content: { overflowWrap: 'anywhere' } }}>
       <Descriptions.Item label="应用ID">{apkCrash.appId}</Descriptions.Item>
       <Descriptions.Item label="应用名称">{apkCrash.name}</Descriptions.Item>
       <Descriptions.Item label="应用包名">{apkCrash.applicationId}</Descriptions.Item>

@@ -1,5 +1,5 @@
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { type CommonModalProps, DragModal, FaHref, FaUtils, useApiLoading } from '@fa/ui';
+import { PlusOutlined } from '@ant-design/icons';
+import { type CommonModalProps, DragModal, FaUtils, TableActionButton, useApiLoading } from '@fa/ui';
 import { Button, Form, Input, Switch } from 'antd';
 import { get } from 'lodash';
 import { useState } from 'react';
@@ -39,16 +39,7 @@ export default function ClientAppModal({ children, title, record, fetchFinish, a
           新增客户端
         </Button>
       )}
-      {editBtn && (
-        <FaHref
-          icon={<EditOutlined />}
-          text="编辑"
-          onClick={(event) => {
-            event.preventDefault();
-            showModal();
-          }}
-        />
-      )}
+      {editBtn && <TableActionButton onClick={showModal}>编辑</TableActionButton>}
       <DragModal title={title} open={open} onOk={() => form.submit()} confirmLoading={loading} onCancel={() => setOpen(false)} width={700} {...props}>
         <Form form={form} onFinish={onFinish}>
           <Form.Item name="clientCode" label="客户端标识" rules={[{ required: true }]} {...FaUtils.formItemFullLayout}>
